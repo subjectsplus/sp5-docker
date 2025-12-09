@@ -1,25 +1,53 @@
-FROM mcr.microsoft.com/appsvc/php:8.1-apache_20250728.2.tuxprod
+FROM mcr.microsoft.com/appsvc/php:8.3-apache_20251016.4.tuxprod
+# FROM mcr.microsoft.com/appsvc/php:8.2-apache_20230116.7.tuxprod
+# FROM mcr.microsoft.com/appsvc/php:8.1-apache_20250728.2.tuxprod
 #FROM mcr.microsoft.com/appsvc/php:8.0-apache_20240806.1.tuxprod
 #FROM mcr.microsoft.com/appsvc/php:8.0-apache_20240502.1.tuxprod
 #FROM mcr.microsoft.com/appsvc/php:8.0-apache-xdebug_20230721.2.tuxprod
 #FROM mcr.microsoft.com/appsvc/php:7.4-apache-xdebug_20221208.1.tuxprod
 #FROM appsvc/php:7.4-apache-xdebug_20200522.6
 
-# Install dependencies, PHP extensions, set locale, and configure timezone in one RUN command to minimize layers
+# Install system dependencies
 RUN apt-get update -y --fix-missing && \
-    apt-get install -y --no-install-recommends sudo locales libfreetype6-dev libjpeg62-turbo-dev libpng-dev \
-    iputils-ping git vim zip net-tools memcached libmemcached-tools libmemcached-dev net-tools netcat htop curl \
-    tzdata unzip debconf-utils libmagickwand-dev && \
-    docker-php-ext-install -j$(nproc) iconv && \
-    docker-php-ext-configure gd --with-freetype=/usr/include/ --with-jpeg=/usr/include/ && \
-    docker-php-ext-install -j$(nproc) gd pdo pdo_mysql && \
-    pecl install apcu && docker-php-ext-enable apcu && \
-    docker-php-ext-enable imagick && \
-    locale-gen en_US.UTF-8 && \
-    ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone && \
-    apt-get clean && rm -rf /var/lib/apt/lists/* && \
-    # Enable Apache mods in the same layer
-    a2enmod headers rewrite
+    apt-get install -y --no-install-recommends \
+    sudo \
+    locales \
+    libfreetype6-dev \
+    libjpeg62-turbo-dev \
+    libpng-dev \
+    iputils-ping \
+    git \
+    vim \
+    zip \
+    net-tools \
+    memcached \
+    libmemcached-tools \
+    libmemcached-dev \
+    netcat-openbsd \
+    htop \
+    curl \
+    tzdata \
+    unzip \
+    debconf-utils \
+    libmagickwand-dev
+
+# Install base PHP extensions
+RUN docker-php-ext-install -j$(nproc) iconv
+RUN docker-php-ext-configure gd --with-freetype=/usr/include/ --with-jpeg=/usr/include/
+RUN docker-php-ext-install -j$(nproc) gd pdo pdo_mysql
+
+# Install PECL extensions
+RUN pecl install apcu imagick && docker-php-ext-enable apcu imagick
+
+# Configure locale and timezone
+RUN locale-gen en_US.UTF-8
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
+# Clean up
+RUN apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Enable Apache mods
+RUN a2enmod headers rewrite
 
 
 
