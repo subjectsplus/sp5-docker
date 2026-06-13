@@ -1,20 +1,21 @@
-FROM mcr.microsoft.com/appsvc/php:8.1-apache_20250728.2.tuxprod
+FROM php:8.3-apache
+# FROM mcr.microsoft.com/appsvc/php:8.1-apache_20250728.2.tuxprod
 #FROM mcr.microsoft.com/appsvc/php:8.0-apache_20240806.1.tuxprod
 #FROM mcr.microsoft.com/appsvc/php:8.0-apache_20240502.1.tuxprod
 #FROM mcr.microsoft.com/appsvc/php:8.0-apache-xdebug_20230721.2.tuxprod
 #FROM mcr.microsoft.com/appsvc/php:7.4-apache-xdebug_20221208.1.tuxprod
 #FROM appsvc/php:7.4-apache-xdebug_20200522.6
 
-# Install dependencies, PHP extensions, set locale, and configure timezone in one RUN command to minimize layers
+# Install dependencies, PHP extensions, set locale, and configure timezone in one RUN command
 RUN apt-get update -y --fix-missing && \
     apt-get install -y --no-install-recommends sudo locales libfreetype6-dev libjpeg62-turbo-dev libpng-dev \
-    iputils-ping git vim zip net-tools memcached libmemcached-tools libmemcached-dev net-tools netcat htop curl \
-    tzdata unzip debconf-utils libmagickwand-dev && \
-    docker-php-ext-install -j$(nproc) iconv && \
+    iputils-ping git vim zip memcached libmemcached-tools libmemcached-dev netcat-openbsd htop curl \
+    tzdata unzip debconf-utils libmagickwand-dev libicu-dev libzip-dev && \
+    docker-php-ext-install -j$(nproc) iconv intl zip && \
     docker-php-ext-configure gd --with-freetype=/usr/include/ --with-jpeg=/usr/include/ && \
     docker-php-ext-install -j$(nproc) gd pdo pdo_mysql && \
     pecl install apcu && docker-php-ext-enable apcu && \
-    docker-php-ext-enable imagick && \
+    pecl install imagick && docker-php-ext-enable imagick && \
     locale-gen en_US.UTF-8 && \
     ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone && \
     apt-get clean && rm -rf /var/lib/apt/lists/* && \
